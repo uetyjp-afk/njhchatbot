@@ -618,6 +618,9 @@
     <div id="stepArrow" style="display:none;text-align:center;font-size:58px;font-weight:900;line-height:1.1;color:#0a4630;padding:8px 0 2px" aria-hidden="true">↓</div>
     <div class="step hidden" id="step2">
         <h2><span class="step-num">2</span> 具体的なファイルを選んでください</h2>
+        <div id="wgSearchBox" class="hidden" style="margin-bottom:8px">
+            <input type="search" id="wgSearch" placeholder="🔍 ガイド名で絞り込み（例：TV、リモコン、アプリ）" autocomplete="off" style="width:100%;padding:10px;border:1px solid #c9cfd6;border-radius:8px;font:inherit;box-sizing:border-box">
+        </div>
         <select id="questionSelect">
             <option value="">-- 選択してください --</option>
         </select>
@@ -914,6 +917,8 @@
 
     const categorySelect = document.getElementById('categorySelect');
     const questionSelect = document.getElementById('questionSelect');
+    const wgSearchBox = document.getElementById('wgSearchBox');
+    const wgSearch = document.getElementById('wgSearch');
     const step2 = document.getElementById('step2');
     const answerBox = document.getElementById('answerBox');
     const answerText = document.getElementById('answerText');
@@ -935,24 +940,46 @@
     }
 
 
-    categorySelect.addEventListener('change', function() {
-        const category = this.value;
+    function fillQuestions(category, filter) {
+        const prev = questionSelect.value;
         questionSelect.innerHTML = '<option value="">-- 選択してください --</option>';
-        answerBox.classList.add('hidden');
-
         if (category && faqData[category]) {
+            const q = (filter || '').trim().toLowerCase();
             for (const key in faqData[category]) {
+                const txt = faqData[category][key].text;
+                if (q && txt.toLowerCase().indexOf(q) < 0) continue;
                 const option = document.createElement('option');
                 option.value = key;
-                option.textContent = faqData[category][key].text;
+                option.textContent = txt;
                 questionSelect.appendChild(option);
             }
+        }
+        if (prev && questionSelect.querySelector('option[value="' + prev + '"]')) {
+            questionSelect.value = prev;
+        } else if (prev) {
+            answerBox.classList.add('hidden');
+        }
+    }
+
+    categorySelect.addEventListener('change', function() {
+        const category = this.value;
+        answerBox.classList.add('hidden');
+        if (wgSearch) wgSearch.value = '';
+        if (wgSearchBox) wgSearchBox.classList.toggle('hidden', category !== 'wireless_guide');
+
+        if (category && faqData[category]) {
+            fillQuestions(category, '');
             step2.classList.remove('hidden');
             guideArrow();
         } else {
+            questionSelect.innerHTML = '<option value="">-- 選択してください --</option>';
             step2.classList.add('hidden');
             hideArrow();
         }
+    });
+
+    if (wgSearch) wgSearch.addEventListener('input', function() {
+        if (categorySelect.value === 'wireless_guide') fillQuestions('wireless_guide', this.value);
     });
 
     questionSelect.addEventListener('change', function() {
@@ -970,6 +997,8 @@
 
     function resetApp() {
         categorySelect.value = "";
+        if (wgSearch) wgSearch.value = '';
+        if (wgSearchBox) wgSearchBox.classList.add('hidden');
         hideArrow();
         step2.classList.add('hidden');
         answerBox.classList.add('hidden');
