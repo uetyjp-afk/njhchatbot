@@ -610,6 +610,12 @@
         <div style="margin-top:10px;font-size:12px;color:#8a97a5">お知らせ一覧は<a href="https://www.njha.co.jp/dealers/" target="_blank" rel="noopener">販売店ページ</a>で確認できます</div>
     </div>
 
+    <div class="step" id="docSearchStep">
+        <h2>🔍 資料をキーワードで探す</h2>
+        <input type="search" id="docSearch" placeholder="資料名で横断検索（例：修理依頼書、カタログ、モールド）" autocomplete="off" style="width:100%;padding:10px;border:1px solid #c9cfd6;border-radius:8px;font:inherit;box-sizing:border-box">
+        <div id="docSearchResults" class="hidden" style="margin-top:8px"></div>
+    </div>
+
     <div class="step" id="step1">
         <h2><span class="step-num">1</span> お困り事はなんですか？</h2>
         <select id="categorySelect">
@@ -991,6 +997,73 @@
         if (categorySelect.value === 'wireless_guide') fillQuestions('wireless_guide', this.value);
     });
 
+    // ========== 資料の横断検索（全カテゴリのタイトル部分一致） ==========
+    const docSearch = document.getElementById('docSearch');
+    const docSearchResults = document.getElementById('docSearchResults');
+    const step1 = document.getElementById('step1');
+    let docSearchStep2WasHidden = null;
+    function docNorm(s) { return (s || '').toLowerCase().replace(/[\s\u3000]+/g, ''); }
+    function restoreCategoryUI() {
+        if (docSearchResults) { docSearchResults.innerHTML = ''; docSearchResults.classList.add('hidden'); }
+        if (step1) step1.classList.remove('hidden');
+        if (docSearchStep2WasHidden !== null) {
+            step2.classList.toggle('hidden', docSearchStep2WasHidden);
+            docSearchStep2WasHidden = null;
+        }
+    }
+    function clearDocSearch() {
+        if (docSearch) docSearch.value = '';
+        restoreCategoryUI();
+    }
+    function runDocSearch() {
+        const q = docNorm(docSearch ? docSearch.value : '');
+        if (!q) { restoreCategoryUI(); return; }
+        if (docSearchStep2WasHidden === null) docSearchStep2WasHidden = step2.classList.contains('hidden');
+        const labels = {};
+        [...categorySelect.options].forEach(o => { if (o.value) labels[o.value] = o.textContent; });
+        const hits = [];
+        for (const cat in faqData) {
+            for (const key in faqData[cat]) {
+                const item = faqData[cat][key];
+                if (item && docNorm(item.text).indexOf(q) >= 0) hits.push({ cat: cat, key: key, text: item.text });
+            }
+        }
+        if (step1) step1.classList.add('hidden');
+        step2.classList.add('hidden');
+        hideArrow();
+        docSearchResults.innerHTML = '';
+        if (!hits.length) {
+            const d = document.createElement('div');
+            d.textContent = '「' + docSearch.value.trim() + '」に一致する資料はありませんでした';
+            d.style.cssText = 'padding:10px;color:#8a97a5;font-size:.92rem';
+            docSearchResults.appendChild(d);
+        } else {
+            hits.forEach(h => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'doc-hit';
+                b.dataset.cat = h.cat;
+                b.dataset.key = h.key;
+                b.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;background:#fff;border:1px solid #c9cfd6;border-radius:8px;font:inherit;cursor:pointer;box-sizing:border-box';
+                const t = document.createElement('div');
+                t.textContent = h.text;
+                const c = document.createElement('div');
+                c.textContent = labels[h.cat] || h.cat;
+                c.style.cssText = 'font-size:11px;color:#8a97a5;margin-top:2px';
+                b.appendChild(t);
+                b.appendChild(c);
+                b.addEventListener('click', function() {
+                    answerText.innerHTML = faqData[h.cat][h.key].answer;
+                    answerBox.classList.remove('hidden');
+                    if (answerBox.scrollIntoView) answerBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                docSearchResults.appendChild(b);
+            });
+        }
+        docSearchResults.classList.remove('hidden');
+    }
+    if (docSearch) docSearch.addEventListener('input', runDocSearch);
+
     questionSelect.addEventListener('change', function() {
         hideArrow();
         const category = categorySelect.value;
@@ -1007,6 +1080,7 @@
     function resetApp() {
         categorySelect.value = "";
         if (wgSearch) wgSearch.value = '';
+        if (typeof clearDocSearch === 'function') clearDocSearch();
         if (wgSearchBox) wgSearchBox.classList.add('hidden');
         hideArrow();
         step2.classList.add('hidden');
