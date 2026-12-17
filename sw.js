@@ -1,12 +1,18 @@
 // Service Worker for NJH 業務アシスト
-const CACHE_NAME = 'njh-assist-v23';
+const CACHE_NAME = 'njh-assist-v24';
 const ASSETS = [
   './',
   './index.html',
   './manifest-v2.json',
   './icon/icon-192.png',
   './icon/icon-512.png',
-  './icon/apple-touch-icon.png'
+  './icon/apple-touch-icon.png',
+  './repair/index.html',
+  './repair/repair_bg1.png',
+  './repair/repair_bg2.png',
+  './repair/loss_bg.png',
+  './repair/pdf-lib.min.js',
+  './repair/repair2611.pdf'
 ];
 
 // Install
