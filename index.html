@@ -1457,37 +1457,11 @@
                 <span class="brand brand-${meta.key}">${meta.icon} ${p.brand}</span><span class="cat-tag">${p.cat}</span>
                 <div class="name">${p.name}</div>
                 <div class="note">${p.note || ''}</div>
-                <button type="button" class="ask-btn" data-id="${p.id}">これですか？ → 価格を表示</button>
-                <div class="price-box price-box-${meta.key}" id="price-${p.id}"></div>
+                <div class="price-box price-box-${meta.key} show" id="price-${p.id}">${p.price > 0 ? `<div class="price">¥${p.price.toLocaleString()}</div><div class="tax">税込 ／ ${p.note || p.cat} ／ ${p.brand}</div>` : `<div class="price" style="font-size:1.1rem;">価格はカタログでご確認ください</div><div class="tax">${p.note || p.cat} ／ ${p.brand}</div>`}</div>
             `;
             partsResult.appendChild(card);
         });
         partsResult.classList.add('show');
-
-        partsResult.querySelectorAll('.ask-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const id = this.dataset.id;
-                const part = partsDB.find(x => x.id === id);
-                const box = document.getElementById('price-' + id);
-                if (!part || !box) return;
-
-                if (part.price > 0) {
-                    box.innerHTML = `
-                        <div class="price">¥${part.price.toLocaleString()}</div>
-                        <div class="tax">税込 ／ ${part.note || part.cat} ／ ${part.brand}</div>
-                    `;
-                } else {
-                    box.innerHTML = `
-                        <div class="price" style="font-size:1.1rem;">価格はカタログでご確認ください</div>
-                        <div class="tax">${part.note || part.cat} ／ ${part.brand}</div>
-                    `;
-                }
-                box.classList.add('show');
-                this.textContent = '価格を表示しました ✓';
-                this.disabled = true;
-                this.style.opacity = '0.7';
-            });
-        });
     }
 
     function searchParts() {
